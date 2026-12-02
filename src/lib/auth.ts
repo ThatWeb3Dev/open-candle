@@ -1,14 +1,13 @@
 import "server-only";
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
-import { ready } from "./db";
+import { dbToken, ready } from "./db";
 
 // SESSION_SECRET if set; otherwise derived from the (secret) database token so production never uses a known value
+const DB_TOKEN = dbToken();
 const SECRET =
   process.env.SESSION_SECRET ||
-  (process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN
-    ? createHash("sha256").update("oc-session:" + (process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN)).digest("hex")
-    : "dev-only-secret-change-me");
+  (DB_TOKEN ? createHash("sha256").update("oc-session:" + DB_TOKEN).digest("hex") : "dev-only-secret-change-me");
 const COOKIE = "oc_session";
 const TTL = 1000 * 60 * 60 * 24 * 60; // 60 days
 

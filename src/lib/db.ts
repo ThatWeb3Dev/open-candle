@@ -3,12 +3,25 @@ import { createClient, type Client } from "@libsql/client";
 
 const g = globalThis as unknown as { __db?: Client; __dbReady?: Promise<void> };
 
+// Accepts DATABASE_*, TURSO_*, or the prefixed names the Vercel Turso integration creates
+// (e.g. DATABASE_TURSO_DATABASE_URL / DATABASE_TURSO_AUTH_TOKEN).
+function findEnv(suffix: string): string | undefined {
+  const k = Object.keys(process.env).find((n) => n.endsWith(suffix) && process.env[n]);
+  return k ? process.env[k] : undefined;
+}
+export function dbUrl() {
+  return process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || findEnv("TURSO_DATABASE_URL") || "file:open-candle.db";
+}
+export function dbToken() {
+  return process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN || findEnv("TURSO_AUTH_TOKEN") || undefined;
+}
+
 export function db(): Client {
   if (!g.__db) {
     g.__db = createClient({
       // DATABASE_* or the names the Vercel Turso integration injects
-      url: process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || "file:open-candle.db",
-      authToken: process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN || undefined,
+      url: dbUrl(),
+      authToken: dbToken(),
     });
   }
   return g.__db;
