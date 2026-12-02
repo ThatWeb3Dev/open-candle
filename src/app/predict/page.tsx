@@ -2,13 +2,13 @@
 import { useEffect, useState } from "react";
 import { useApp, usd, pct, dir } from "@/components/app";
 import { CandleChart } from "@/components/chart";
-import { Attribution } from "@/components/shell";
+import { Attribution, ComingSoon } from "@/components/shell";
 import { RULES } from "@/lib/rules";
 
 const PICKS = ["solana", "jupiter-exchange-solana", "bonk", "dogwifcoin", "jito-governance-token", "pyth-network", "raydium", "render-token"];
 
 export default function Predict() {
-  const { t, assets, me, setAuthOpen, refreshMe } = useApp();
+  const { t, assets, me, setAuthOpen, refreshMe, mode, setMode } = useApp();
   const [coin, setCoin] = useState("solana");
   const [d, setD] = useState<"up" | "down" | null>(null);
   const [stake, setStake] = useState(10);
@@ -78,6 +78,12 @@ export default function Predict() {
         </div>
 
         <div className="grid" style={{ alignContent: "start" }}>
+          {mode === "real" ? (
+            <div className="card grid">
+              <ComingSoon text={t("predict_soon")} />
+              <button className="btn ghost full" onClick={() => setMode("demo")}>{t("back_to_demo")}</button>
+            </div>
+          ) : (
           <div className="card grid">
             <div className="updown">
               <button className={d === "up" ? "on" : ""} onClick={() => setD("up")}>▲ {t("up")}</button>
@@ -103,6 +109,7 @@ export default function Predict() {
             </button>
             <p className="tiny dim" style={{ margin: 0 }}>Settled with the CoinGecko price at the 5-minute mark.</p>
           </div>
+          )}
 
           <div className="card">
             <div className="card-head"><h3>{t("your_rounds")}</h3></div>

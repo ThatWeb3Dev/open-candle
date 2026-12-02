@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@libsql/client": "^0.14.0",
+    "@solana/web3.js": "^1.99.0",
     "geist": "^1.9.2",
     "lightweight-charts": "^4.2.0",
     "next": "^15.1.0",

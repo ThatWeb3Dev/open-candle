@@ -18,7 +18,7 @@ export function Logo() {
 }
 
 export function Header() {
-  const { t, me, setAuthOpen, lang, setLang, setRealOpen, theme, toggleTheme } = useApp();
+  const { t, me, setAuthOpen, lang, setLang, setRealOpen, theme, toggleTheme, mode, setMode, wallet, connect, disconnect } = useApp();
   const path = usePathname();
   const router = useRouter();
   const nav = [
@@ -44,8 +44,8 @@ export function Header() {
         </nav>
         <div className="header-right">
           <div className="mode" role="group" aria-label="mode">
-            <button className="on">{t("demo")}</button>
-            <button onClick={() => setRealOpen(true)}>{t("real")}</button>
+            <button className={mode === "demo" ? "on" : ""} onClick={() => setMode("demo")}>{t("demo")}</button>
+            <button className={mode === "real" ? "on real" : ""} onClick={() => (mode === "real" ? null : setRealOpen(true))}>{t("real")}</button>
           </div>
           <button className="theme-btn" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Light mode" : "Dark mode"}>
             {theme === "dark" ? (
@@ -57,7 +57,19 @@ export function Header() {
           <select className="lang" value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
             {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
           </select>
-          {me ? (
+          {mode === "real" ? (
+            wallet ? (
+              <>
+                <a className="equity" href={`https://solscan.io/account/${wallet}`} target="_blank" rel="noreferrer" title={wallet}>
+                  <span className="lt-dot" />
+                  <span className="mono">{wallet.slice(0, 4)}…{wallet.slice(-4)}</span>
+                </a>
+                <button className="btn ghost sm" onClick={disconnect}>{t("disconnect")}</button>
+              </>
+            ) : (
+              <button className="btn sm" onClick={() => connect()}>{t("connect_phantom")}</button>
+            )
+          ) : me ? (
             <>
               <button className="equity" onClick={() => router.push("/portfolio")} title={t("equity")}>
                 <span className="muted">{me.username}</span>
@@ -128,12 +140,10 @@ export function AuthModal() {
   );
 }
 
-export function RealModal() {
-  const { t, realOpen, setRealOpen, lang } = useApp();
+export function EarlyAccess({ compact = false }: { compact?: boolean }) {
+  const { t, lang } = useApp();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
-  if (!realOpen) return null;
-  const close = () => { setRealOpen(false); if (state === "done") { setState("idle"); setEmail(""); } };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setState("error");
@@ -141,26 +151,59 @@ export function RealModal() {
     const r = await fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: email.trim(), lang }) });
     setState(r.ok ? "done" : "error");
   };
+  if (state === "done") return <p className="small" style={{ margin: 0 }}>✓ {t("joined")}</p>;
+  return (
+    <form onSubmit={submit} className="field" style={{ gap: 8 }}>
+      <div className="row" style={{ gap: 8 }}>
+        <input type="email" value={email} onChange={(e) => { setEmail(e.target.value); if (state === "error") setState("idle"); }} placeholder="you@example.com" autoComplete="email" style={{ flex: 1, minWidth: 0 }} />
+        <button className={`btn ${compact ? "sm" : ""}`} disabled={state === "busy"}>{state === "busy" ? "…" : t("notify_me")}</button>
+      </div>
+      {state === "error" && <p className="err small" style={{ margin: 0 }}>{t("bad_email")}</p>}
+    </form>
+  );
+}
+
+export function ComingSoon({ text }: { text: string }) {
+  const { t } = useApp();
+  return (
+    <div className="soon">
+      <span className="pill">{t("coming_soon")}</span>
+      <p className="muted small" style={{ margin: "10px 0 14px", lineHeight: 1.5 }}>{text}</p>
+      <EarlyAccess compact />
+    </div>
+  );
+}
+
+export function RealModal() {
+  const { t, realOpen, setRealOpen, connect, setMode } = useApp();
+  const [err, setErr] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!realOpen) return null;
+  const close = () => { setRealOpen(false); setErr(false); };
+  const go = async () => {
+    setBusy(true);
+    const w = await connect();
+    setBusy(false);
+    if (!w) return setErr(true);
+    setMode("real");
+    close();
+  };
   return (
     <div className="modal-bg" onClick={close}>
-      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
-        <p className="eyebrow">{t("real_soon_title")}</p>
-        <h2>{t("early_title")}</h2>
-        <p className="muted small" style={{ margin: 0, lineHeight: 1.5 }}>{t("early_body")}</p>
-        {state === "done" ? (
-          <>
-            <p className="small" style={{ margin: 0 }}>✓ {t("joined")}</p>
-            <button type="button" className="btn full" onClick={close}>{t("ok")}</button>
-          </>
-        ) : (
-          <>
-            <label>{t("email")}<input type="email" autoFocus value={email} onChange={(e) => { setEmail(e.target.value); if (state === "error") setState("idle"); }} placeholder="you@example.com" autoComplete="email" /></label>
-            {state === "error" && <p className="err small" style={{ margin: 0 }}>{t("bad_email")}</p>}
-            <button className="btn full" disabled={state === "busy"}>{state === "busy" ? "…" : t("join_waitlist")}</button>
-            <button type="button" className="link small muted center" onClick={close}>{t("demo")} →</button>
-          </>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <p className="eyebrow">{t("real_beta")}</p>
+        <h2>{t("real_intro_title")}</h2>
+        <ul className="risk-list">
+          {(["real_intro_1", "real_intro_2", "real_intro_3", "real_intro_4", "real_intro_5"] as const).map((k) => <li key={k}>{t(k)}</li>)}
+        </ul>
+        {err && (
+          <p className="err small" style={{ margin: 0 }}>
+            {t("no_phantom")} <a className="link" href="https://phantom.com/download" target="_blank" rel="noreferrer">{t("get_phantom")}</a>
+          </p>
         )}
-      </form>
+        <button className="btn full" onClick={go} disabled={busy}>{busy ? "…" : t("real_ack")}</button>
+        <button type="button" className="link small muted center" onClick={close}>{t("back_to_demo")}</button>
+      </div>
     </div>
   );
 }

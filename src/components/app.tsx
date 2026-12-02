@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DICTS, type Lang, type TKey } from "@/lib/i18n";
+import { connectPhantom, disconnectPhantom, phantom } from "./wallet";
 
 export type Asset = {
   id: string; symbol: string; name: string; image: string; price: number;
@@ -25,6 +26,11 @@ type Ctx = {
   setAuthOpen: (v: "login" | "signup" | null) => void;
   realOpen: boolean;
   theme: "dark" | "light";
+  mode: "demo" | "real";
+  setMode: (m: "demo" | "real") => void;
+  wallet: string | null;
+  connect: () => Promise<string | null>;
+  disconnect: () => Promise<void>;
   toggleTheme: () => void;
   setRealOpen: (v: boolean) => void;
 };
@@ -41,6 +47,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [authOpen, setAuthOpen] = useState<"login" | "signup" | null>(null);
   const [realOpen, setRealOpen] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("light");
+  const [mode, setModeState] = useState<"demo" | "real">("demo");
+  const [wallet, setWallet] = useState<string | null>(null);
+  useEffect(() => {
+    let m: string | null = null;
+    try { m = localStorage.getItem("oc_mode"); } catch {}
+    if (m === "real") {
+      setModeState("real");
+      connectPhantom(true).then((w) => w && setWallet(w));
+    }
+    const p = phantom();
+    p?.on?.("accountChanged", (pk) => setWallet(pk ? String(pk) : null));
+    p?.on?.("disconnect", () => setWallet(null));
+  }, []);
+  const setMode = useCallback((m: "demo" | "real") => {
+    setModeState(m);
+    try { localStorage.setItem("oc_mode", m); } catch {}
+  }, []);
+  const connect = useCallback(async () => {
+    const w = await connectPhantom();
+    if (w) setWallet(w);
+    return w;
+  }, []);
+  const disconnect = useCallback(async () => {
+    await disconnectPhantom();
+    setWallet(null);
+  }, []);
   useEffect(() => {
     const cur = document.documentElement.dataset.theme;
     if (cur === "dark") setTheme("dark");
@@ -105,9 +137,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const v = useMemo(
-    () => ({ lang, setLang, t, me, meLoaded, refreshMe, assets, assetsAt, authOpen, setAuthOpen, realOpen, setRealOpen, theme, toggleTheme }),
+    () => ({ lang, setLang, t, me, meLoaded, refreshMe, assets, assetsAt, authOpen, setAuthOpen, realOpen, setRealOpen, theme, toggleTheme, mode, setMode, wallet, connect, disconnect }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lang, t, me, meLoaded, refreshMe, assets, assetsAt, authOpen, realOpen, theme, toggleTheme]
+    [lang, t, me, meLoaded, refreshMe, assets, assetsAt, authOpen, realOpen, theme, toggleTheme, mode, wallet]
   );
   return <AppCtx.Provider value={v}>{children}</AppCtx.Provider>;
 }

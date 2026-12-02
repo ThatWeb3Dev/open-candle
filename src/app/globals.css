@@ -291,3 +291,10 @@ input[type=range] { width: 100%; accent-color: var(--fg); }
 .v-close h2 { font-size: clamp(30px, 4vw, 54px); letter-spacing: -0.045em; max-width: 760px; margin: 0 auto 28px; line-height: 1.05; }
 .v-close .cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 @media (max-width: 1100px) { .v-grid { grid-template-columns: 1fr 1fr; } .v-sec { grid-template-columns: 1fr; gap: 8px; } }
+
+/* real mode */
+.mode button.on.real { background: var(--up); color: #04140a; }
+.risk-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--lead); }
+.soon { border: 1px dashed var(--line2); border-radius: 14px; padding: 18px; }
+.real-badge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--up); }
+.status-line { font-size: 13px; padding: 10px 12px; border-radius: 10px; background: var(--raise); display: flex; justify-content: space-between; gap: 8px; align-items: center; }

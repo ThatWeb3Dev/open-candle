@@ -94,6 +94,18 @@ const SCHEMA = [
     lang TEXT,
     created_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS real_swaps (
+    signature TEXT PRIMARY KEY,
+    wallet TEXT NOT NULL,
+    input_symbol TEXT,
+    output_symbol TEXT,
+    in_amount REAL,
+    out_amount REAL,
+    usd REAL,
+    fee_bps INTEGER,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS real_swaps_wallet ON real_swaps(wallet, created_at)`,
   `CREATE INDEX IF NOT EXISTS perps_open ON perps(status, coin_id)`,
   `CREATE INDEX IF NOT EXISTS preds_open ON predictions(status, end_at)`,
   `CREATE INDEX IF NOT EXISTS trades_user ON trades(user_id, created_at)`,

@@ -3,6 +3,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp, usd, pct, dir, num, type Asset } from "@/components/app";
 import { CandleChart, Spark } from "@/components/chart";
+import { RealTicket } from "@/components/real-ticket";
 import { RULES, priceImpact, liquidationPrice } from "@/lib/rules";
 
 export default function TradePage() {
@@ -14,7 +15,7 @@ export default function TradePage() {
 }
 
 function Trade() {
-  const { t, assets, assetsAt } = useApp();
+  const { t, assets, assetsAt, mode } = useApp();
   const sp = useSearchParams();
   const router = useRouter();
   const id = sp.get("c") || "solana";
@@ -92,7 +93,7 @@ function Trade() {
         </div>
       </div>
 
-      {asset && <Ticket asset={asset} />}
+      {asset && (mode === "real" ? <RealTicket asset={asset} /> : <Ticket asset={asset} />)}
     </div>
   );
 }

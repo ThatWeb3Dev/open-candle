@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { useApp, usd, pct, dir, num } from "@/components/app";
 import { Attribution } from "@/components/shell";
+import { RealPortfolio } from "@/components/real-portfolio";
 
 export default function Portfolio() {
-  const { t, me, meLoaded, setAuthOpen, refreshMe } = useApp();
+  const { t, me, meLoaded, setAuthOpen, refreshMe, mode } = useApp();
   const [busy, setBusy] = useState<number | null>(null);
   const [armed, setArmed] = useState(false);
 
+  if (mode === "real") return <RealPortfolio />;
   if (!meLoaded) return <div className="page muted">{t("loading")}</div>;
   if (!me)
     return (
