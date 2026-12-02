@@ -25,10 +25,13 @@ export default function FeeSetup() {
       const w = wallet ?? (await connect());
       if (!w || !cfg?.feeWallet) return setMsg("Connect Phantom first.");
       const web3 = await import("@solana/web3.js");
-      const { PublicKey, Transaction, TransactionInstruction, SystemProgram } = web3;
+      const { PublicKey, Transaction, TransactionInstruction, SystemProgram, ComputeBudgetProgram } = web3;
       const payer = new PublicKey(w);
       const owner = new PublicKey(cfg.feeWallet);
       const tx = new Transaction();
+      // priority fee so the transaction lands when the network is busy (~0.0001 SOL max)
+      tx.add(ComputeBudgetProgram.setComputeUnitLimit({ units: 80_000 }));
+      tx.add(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1_000_000 }));
       for (const [mint, info] of [[USDC, cfg.feeAccounts.usdc], [WSOL, cfg.feeAccounts.sol]] as const) {
         if (info.ready) continue;
         tx.add(
@@ -46,7 +49,7 @@ export default function FeeSetup() {
           })
         );
       }
-      if (!tx.instructions.length) return setMsg("Both fee accounts already exist.");
+      if (tx.instructions.length <= 2) return setMsg("Both fee accounts already exist.");
       const bh = await fetch("/api/real/blockhash").then((r) => r.json());
       tx.recentBlockhash = bh.blockhash;
       tx.feePayer = payer;
@@ -59,6 +62,7 @@ export default function FeeSetup() {
         if (s.failed) return setMsg("Transaction failed. Check Solscan.");
         if (s.status === "confirmed" || s.status === "finalized") { setMsg("Done. Fee accounts created."); setTimeout(load, 15000); return; }
       }
+      setMsg("Not confirmed (the network may have dropped it). Nothing was spent — tap the button again.");
     } catch (e: any) {
       setMsg(e?.message ?? "Error");
     }

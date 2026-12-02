@@ -17,9 +17,23 @@ export function phantom(): PhantomProvider | null {
   return p?.isPhantom ? p : null;
 }
 
+export function isMobile() {
+  return typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
+
+/** On a phone browser without Phantom, reopen this page inside Phantom's in-app browser. */
+export function openInPhantom() {
+  const url = encodeURIComponent(location.href);
+  const ref = encodeURIComponent(location.origin);
+  location.href = `https://phantom.app/ul/browse/${url}?ref=${ref}`;
+}
+
 export async function connectPhantom(onlyIfTrusted = false): Promise<string | null> {
   const p = phantom();
-  if (!p) return null;
+  if (!p) {
+    if (!onlyIfTrusted && isMobile()) openInPhantom();
+    return null;
+  }
   try {
     const r = await p.connect(onlyIfTrusted ? { onlyIfTrusted: true } : undefined);
     return r.publicKey.toString();
