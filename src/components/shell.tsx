@@ -8,10 +8,10 @@ import { useApp, usd, pct, dir } from "./app";
 export function Logo() {
   return (
     <Link href="/" className="logo" aria-label="Open Candle">
-      <svg width="18" height="22" viewBox="0 0 18 22" aria-hidden>
-        <line x1="9" y1="0" x2="9" y2="22" stroke="currentColor" strokeWidth="1.5" />
-        <rect x="3" y="5" width="12" height="11" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="logo-mark on-dark" src="/logo-light-on-dark.png" alt="" width={24} height={24} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="logo-mark on-light" src="/logo-dark-on-light.png" alt="" width={24} height={24} />
       <span>open candle</span>
     </Link>
   );
@@ -193,9 +193,7 @@ export function RealModal() {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <p className="eyebrow">{t("real_beta")}</p>
         <h2>{t("real_intro_title")}</h2>
-        <ul className="risk-list">
-          {(["real_intro_1", "real_intro_2", "real_intro_3", "real_intro_4", "real_intro_5"] as const).map((k) => <li key={k}>{t(k)}</li>)}
-        </ul>
+        <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>{t("real_risk")}</p>
         {err && (
           <p className="err small" style={{ margin: 0 }}>
             {t("no_phantom")} <a className="link" href="https://phantom.com/download" target="_blank" rel="noreferrer">{t("get_phantom")}</a>

@@ -8,7 +8,7 @@ const BASE = () => (process.env.JUPITER_API_KEY ? "https://api.jup.ag/swap/v1" :
 const HEADERS = (): Record<string, string> =>
   process.env.JUPITER_API_KEY ? { "x-api-key": process.env.JUPITER_API_KEY, accept: "application/json" } : { accept: "application/json" };
 
-export const FEE_BPS = Number(process.env.PLATFORM_FEE_BPS || 10); // 0.10%
+export const FEE_BPS = Number(process.env.PLATFORM_FEE_BPS || 100); // 1%
 export const MAX_USD = Number(process.env.REAL_MAX_USD || 100); // beta cap per swap
 export const SLIPPAGE_BPS = 50;
 

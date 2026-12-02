@@ -33,7 +33,7 @@ export function RealTicket({ asset }: { asset: Asset }) {
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [base, setBase] = useState<"USDC" | "SOL">("USDC");
   const [amt, setAmt] = useState("10");
-  const [cfg, setCfg] = useState<Config>({ feeBps: 10, maxUsd: 100 });
+  const [cfg, setCfg] = useState<Config>({ feeBps: 100, maxUsd: 100 });
   const [q, setQ] = useState<any>(null);
   const [qErr, setQErr] = useState("");
   const [loading, setLoading] = useState(false);

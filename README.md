@@ -19,7 +19,7 @@ Built for the Superteam Earn **Long Tail** hackathon, CoinGecko **Trading & Fina
 | **Market pulse** | Total crypto market cap, BTC dominance, a Fear & Greed model, staking APY for SOL and liquid staking tokens (LSTs), whale flow on Solana DEXes, a 24h liquidation map and perp funding rates. |
 | **Global leaderboard** | Top 20 traders by PnL, with the number of days since each trader's first order. |
 | **14 languages** | English (default), हिन्दी, বাংলা, தமிழ், తెలుగు, मराठी, ગુજરાતી, Español, Français, Deutsch, Português, 中文, 日本語, 한국어. |
-| **Real mode (beta)** | Connect Phantom and make real spot swaps on Solana through Jupiter. Each swap carries a 0.1% Open Candle platform fee, is signed in the user's own wallet, and is capped at $100 during the beta. Real futures and predictions show "coming soon" with an email notify form. |
+| **Real mode (beta)** | Connect Phantom and make real spot swaps on Solana through Jupiter. Each swap carries a 1% platform fee (shown in the order ticket), is signed in the user's own wallet, and is capped at $100 during the beta. Real futures and predictions show "coming soon" with an email notify form. |
 | **Vision page** | Why Open Candle exists: zero hurdles, your own language, freedom to fail, real money only when you are ready. |
 | **Reset wallet** | One tap resets a demo account to $1,000 so users can fail, learn and start again. |
 | **Light / dark mode** | Light by default, with a small toggle in the header. |
@@ -63,7 +63,7 @@ Attribution reading "Data by CoinGecko API" appears in the footer and next to ev
 
 ## How Solana is used
 
-- **Real spot swaps:** users connect Phantom; the server gets a Jupiter quote with `platformFeeBps=10` and a swap transaction with the fee token account (the fee wallet's USDC or wSOL account), and Phantom signs and sends it. Confirmation is read from Solana RPC (`getSignatureStatuses`) and wallet balances from `getBalance` / `getTokenAccountsByOwner`.
+- **Real spot swaps:** users connect Phantom; the server gets a Jupiter quote with `platformFeeBps=100` and a swap transaction with the fee token account (the fee wallet's USDC or wSOL account), and Phantom signs and sends it. Confirmation is read from Solana RPC (`getSignatureStatuses`) and wallet balances from `getBalance` / `getTokenAccountsByOwner`.
 - **The market is Solana-only.** All assets come from the Solana ecosystem, short-timeframe charts come from Solana DEX pools, and whale flow comes from onchain swaps (network `solana`). Wallet and transaction links open on Solscan.
 - **Native SOL staking APY is read from Solana mainnet RPC:** `getInflationRate`, `getSupply`, `getVoteAccounts` and `getEpochInfo`. The formula is APR = validator inflation ÷ share of supply staked, compounded per epoch.
 
@@ -93,8 +93,8 @@ Serverless functions don't keep local files, so production needs a hosted libSQL
 
 | Variable | Meaning |
 |---|---|
-| `FEE_WALLET` | Solana address that receives the 0.1% fee. Its USDC and wSOL token accounts must exist; otherwise swaps run without the fee. |
-| `PLATFORM_FEE_BPS` | Fee in basis points (default `10` = 0.1%). |
+| `FEE_WALLET` | Solana address that receives the platform fee. Its USDC and wSOL token accounts must exist; otherwise swaps run without the fee. |
+| `PLATFORM_FEE_BPS` | Fee in basis points (default `100` = 1%). |
 | `REAL_MAX_USD` | Per-swap beta cap (default `100`). |
 | `JUPITER_API_KEY` | Optional. Without it the keyless Jupiter endpoint is used. |
 | `SOLANA_RPC_URL` | A dedicated RPC (Helius, Triton…) is recommended for real mode. |
