@@ -6,8 +6,8 @@ export async function GET() {
   const w = feeWallet();
   let usdc = false, sol = false;
   try {
-    usdc = !!(await feeAccountFor(USDC, WSOL));
-    sol = !!(await feeAccountFor(WSOL, "x"));
+    usdc = !!(await feeAccountFor(WSOL, USDC));
+    sol = !!(await feeAccountFor(USDC, WSOL));
   } catch {}
   return NextResponse.json({
     feeBps: FEE_BPS,

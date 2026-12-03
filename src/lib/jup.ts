@@ -19,11 +19,12 @@ export function feeWallet(): string | null {
   return w ? w : null;
 }
 
-/** Fee is taken in the SOL/USDC side of the pair. Returns the fee token account if it exists. */
-export async function feeAccountFor(inputMint: string, outputMint: string): Promise<{ mint: string; account: string } | null> {
+/** Jupiter takes the platform fee in the output token, so the fee applies only when the output is USDC or SOL
+ *  (i.e. sells). Returns the fee token account if it exists. */
+export async function feeAccountFor(_inputMint: string, outputMint: string): Promise<{ mint: string; account: string } | null> {
   const owner = feeWallet();
   if (!owner) return null;
-  const mint = [inputMint, outputMint].includes(USDC) ? USDC : [inputMint, outputMint].includes(WSOL) ? WSOL : null;
+  const mint = outputMint === USDC || outputMint === WSOL ? outputMint : null;
   if (!mint) return null;
   const account = ata(owner, mint);
   return (await accountExists(account)) ? { mint, account } : null;
