@@ -7,7 +7,7 @@ import { phantom } from "@/components/wallet";
 const WSOL = "So11111111111111111111111111111111111111112";
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
-const ATA_PROGRAM = "ATokenGPvbdGVxr1b8hvZbsiqW5xWNTLiJRtjdeqZ1hE";
+const ATA_PROGRAM = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
 
 // One-time setup: creates the fee wallet's USDC and wSOL token accounts so platform fees can be received.
 // Anyone can pay the small account rent; the accounts are owned by FEE_WALLET.

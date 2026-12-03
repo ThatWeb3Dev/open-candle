@@ -5,7 +5,7 @@ export const WSOL = "So11111111111111111111111111111111111111112";
 export const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 export const TOKEN_PROGRAM = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 export const TOKEN_2022_PROGRAM = new PublicKey("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
-export const ATA_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b8hvZbsiqW5xWNTLiJRtjdeqZ1hE");
+export const ATA_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 
 const RPC = () => process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com";
 
