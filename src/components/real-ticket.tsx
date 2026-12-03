@@ -105,7 +105,7 @@ export function RealTicket({ asset }: { asset: Asset }) {
     try {
       const r = await fetch("/api/real/swap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ quoteResponse: q.quote, wallet }) });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.error || "swap_build_failed");
+      if (!r.ok) { setQErr(j.error || "swap_build_failed"); setQ(null); setPhase("idle"); return; }
       const signature = await signAndSend(j.swapTransaction);
       setSig(signature);
       setPhase("confirm");
@@ -135,6 +135,8 @@ export function RealTicket({ asset }: { asset: Asset }) {
     over_beta_cap: t("over_cap").replace("{cap}", String(cfg.maxUsd)),
     unsupported_token: t("not_tradable"),
     bad_amount: t("insufficient"),
+    insufficient_funds: t("insufficient"),
+    simulation_failed: t("swap_failed"),
   };
 
   return (

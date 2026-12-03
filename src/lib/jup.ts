@@ -1,5 +1,5 @@
 import "server-only";
-import { USDC, WSOL, accountExists, ata, decimals } from "./solana";
+import { USDC, WSOL, accountExists, ata, decimals, rpc } from "./solana";
 import { getUniverse } from "./market";
 
 // Jupiter Metis swap API: quote -> swap returns a ready, unsigned versioned transaction.
@@ -120,5 +120,19 @@ export async function swapTransaction(q: QuoteResponse, userPublicKey: string) {
   });
   const j = (await r.json()) as { swapTransaction?: string; lastValidBlockHeight?: number; error?: string };
   if (!r.ok || !j.swapTransaction) throw new RealError(j.error || `jupiter_${r.status}`);
-  return { swapTransaction: j.swapTransaction, lastValidBlockHeight: j.lastValidBlockHeight };
+  // Simulate before the user signs, so a failing swap never reaches Phantom
+  const sim = await simulate(j.swapTransaction);
+  if (sim.err) throw new RealError(sim.insufficient ? "insufficient_funds" : "simulation_failed");
+  return { swapTransaction: j.swapTransaction, lastValidBlockHeight: j.lastValidBlockHeight, units: sim.units };
+}
+
+export async function simulate(txB64: string) {
+  const r = await rpc<{ value: { err: unknown; logs: string[] | null; unitsConsumed?: number } }>("simulateTransaction", [
+    txB64,
+    { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "processed" },
+  ]);
+  const logs = r.value.logs ?? [];
+  const insufficient = logs.some((l) => /insufficient (funds|lamports)/i.test(l)) || JSON.stringify(r.value.err ?? "").includes("InsufficientFunds");
+  if (r.value.err) console.error("swap simulation failed", JSON.stringify(r.value.err), logs.slice(-6));
+  return { err: r.value.err, logs, units: r.value.unitsConsumed, insufficient };
 }
