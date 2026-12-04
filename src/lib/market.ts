@@ -160,6 +160,13 @@ export async function getCandles(id: string, tf: string): Promise<{ candles: Can
         else { c.high = Math.max(c.high, p); c.low = Math.min(c.low, p); c.close = p; }
       }
       const candles = [...map.values()].sort((x, y) => x.time - y.time);
+      // each bucket holds ~1 price point, so open each candle at the previous close
+      for (let i = 1; i < candles.length; i++) {
+        const c = candles[i];
+        c.open = candles[i - 1].close;
+        c.high = Math.max(c.high, c.open);
+        c.low = Math.min(c.low, c.open);
+      }
       if (candles.length > 5) return { candles, source: "CoinGecko market chart" };
     } catch {
       /* fall through */
