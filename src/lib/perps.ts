@@ -239,7 +239,6 @@ export async function positions(wallet: string): Promise<LivePosition[]> {
 type CloseVariant = { mint: string; minOut: "est" | "none"; unwrap: boolean };
 // Preferred first: SOL payout. Fallbacks keep the close working if the program rejects an argument.
 const CLOSE_VARIANTS: CloseVariant[] = [
-  { mint: WSOL, minOut: "est", unwrap: true },
   { mint: WSOL, minOut: "none", unwrap: true },
   { mint: WSOL, minOut: "none", unwrap: false },
   { mint: USDC, minOut: "none", unwrap: false },
