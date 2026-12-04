@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useApp, usd, pct, dir } from "@/components/app";
 import { CandleChart } from "@/components/chart";
 import { Attribution } from "@/components/shell";
-import { RealPredict, BtcCard } from "@/components/real-predict";
+import { RealPredict, RealPredictChart } from "@/components/real-predict";
 import { RULES } from "@/lib/rules";
 
 const PICKS = ["solana", "jupiter-exchange-solana", "bonk", "dogwifcoin", "jito-governance-token", "pyth-network", "raydium", "render-token"];
@@ -11,6 +11,7 @@ const PICKS = ["solana", "jupiter-exchange-solana", "bonk", "dogwifcoin", "jito-
 export default function Predict() {
   const { t, assets, me, setAuthOpen, refreshMe, mode } = useApp();
   const [coin, setCoin] = useState("solana");
+  const [realCoin, setRealCoin] = useState("BTC");
   const [d, setD] = useState<"up" | "down" | null>(null);
   const [stake, setStake] = useState(10);
   const [busy, setBusy] = useState(false);
@@ -60,7 +61,7 @@ export default function Predict() {
         <Attribution />
       </div>
       <div className="predict">
-        {mode === "real" ? <BtcCard /> : <div className="card chart-card">
+        {mode === "real" ? <RealPredictChart coin={realCoin} /> : <div className="card chart-card">
           <div className="chart-top">
             <div>
               <div className="chips" style={{ marginBottom: 18 }}>
@@ -80,7 +81,7 @@ export default function Predict() {
 
         <div className="grid" style={{ alignContent: "start" }}>
           {mode === "real" ? (
-            <RealPredict />
+            <RealPredict coin={realCoin} setCoin={setRealCoin} />
           ) : (
           <div className="card grid">
             <div className="updown">

@@ -147,6 +147,24 @@ export async function getCandles(id: string, tf: string): Promise<{ candles: Can
       /* fall through to aggregated OHLC */
     }
   }
+  if (tf === "5m" || tf === "15m") {
+    // No Solana pool (e.g. BTC, ETH): build candles from CoinGecko's 5-minute price points
+    try {
+      const r = await cg<{ prices: [number, number][] }>(`/coins/${id}/market_chart?vs_currency=usd&days=1`, 60_000);
+      const step = (tf === "5m" ? 5 : 15) * 60;
+      const map = new Map<number, Candle>();
+      for (const [ms, p] of r.prices) {
+        const t = Math.floor(ms / 1000 / step) * step;
+        const c = map.get(t);
+        if (!c) map.set(t, { time: t, open: p, high: p, low: p, close: p });
+        else { c.high = Math.max(c.high, p); c.low = Math.min(c.low, p); c.close = p; }
+      }
+      const candles = [...map.values()].sort((x, y) => x.time - y.time);
+      if (candles.length > 5) return { candles, source: "CoinGecko market chart" };
+    } catch {
+      /* fall through */
+    }
+  }
   const days = tf === "7d" ? 7 : tf === "30d" ? 30 : 1;
   const r = await cg<number[][]>(`/coins/${id}/ohlc?vs_currency=usd&days=${days}`, 60_000);
   const candles = r.map(([t, o, h, l, c]) => ({ time: Math.floor(t / 1000), open: o, high: h, low: l, close: c }));

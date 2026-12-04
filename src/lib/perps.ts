@@ -236,7 +236,7 @@ export async function positions(wallet: string): Promise<LivePosition[]> {
   return out;
 }
 
-/** Close the whole position; proceeds come back as USDC. No Open Candle fee on close. */
+/** Close the whole position; proceeds come back as native SOL. No Open Candle fee on close. */
 export async function closePosition(wallet: string, address: string) {
   const r = await rpc<{ value: { data: [string, string]; owner: string } | null }>("getAccountInfo", [address, { encoding: "base64" }]);
   if (!r.value || r.value.owner !== PERPS_PROGRAM.toBase58()) throw new RealError("position_not_found");
@@ -251,20 +251,33 @@ export async function closePosition(wallet: string, address: string) {
   const position = new PublicKey(address);
   const { pda: positionRequest, counter } = requestPda(position, "decrease");
   const priceSlippage = usd6(d.side === "long" ? mark * (1 - SLIPPAGE * 1.5) : mark * (1 + SLIPPAGE * 1.5));
+
+  // Payout is swapped into SOL by the pool unless the collateral already is SOL.
+  // Minimum out: 85% of the estimated payout, so price drift does not block the close.
+  const collateralMint = await custodyMint(d.collateralCustody);
+  let minOut: bigint | null = null;
+  if (collateralMint !== WSOL) {
+    const move = (mark - d.price) / d.price;
+    const pnl = d.sizeUsd * (d.side === "long" ? move : -move);
+    const estUsd = d.collateralUsd + pnl - d.sizeUsd * 0.002;
+    minOut = estUsd > 1 ? BigInt(Math.floor(((estUsd * 0.85) / px.solana) * 1e9)) : null;
+  }
+  const receiving = ata(wallet, WSOL);
   const ixs = [
-    createAtaIdem(owner, owner, USDC),
     new TransactionInstruction({
       programId: PERPS_PROGRAM,
       keys: [
-        k(owner, true, true), k(ata(wallet, USDC), true), k(PERPETUALS), k(POOL), k(position), k(positionRequest, true),
-        k(ata(positionRequest.toBase58(), USDC), true), k(d.custody), k(d.collateralCustody), k(USDC),
+        k(owner, true, true), k(receiving, true), k(PERPETUALS), k(POOL), k(position), k(positionRequest, true),
+        k(ata(positionRequest.toBase58(), WSOL), true), k(d.custody), k(d.collateralCustody), k(WSOL),
         k(PERPS_PROGRAM), k(TOKEN_PROGRAM), k(ATA_PROGRAM), k(SystemProgram.programId), k(EVENT_AUTHORITY), k(PERPS_PROGRAM),
       ],
       data: Buffer.concat([
         disc("create_decrease_position_market_request"),
-        u64(0n), u64(0n), u64(priceSlippage), optU64(null), Buffer.from([1, 1]) /* Some(true) */, u64(counter),
+        u64(0n), u64(0n), u64(priceSlippage), optU64(minOut), Buffer.from([1, 1]) /* entirePosition: Some(true) */, u64(counter),
       ]),
     }),
+    // as in Jupiter's reference flow: unwrap so the user ends up with native SOL
+    closeAcct(receiving, owner),
   ];
   return { transaction: await buildTx(owner, ixs) };
 }

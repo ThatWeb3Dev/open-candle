@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useApp, usd } from "./app";
 import { signAll, signAndSend } from "./wallet";
+import { CandleChart } from "./chart";
 import { useBalances } from "./real-ticket";
 
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
@@ -28,12 +29,11 @@ const usdOf = (p: any, ...keys: string[]) => {
   return v == null ? null : v / 1e6;
 };
 
-export function RealPredict() {
+export function RealPredict({ coin, setCoin }: { coin: string; setCoin: (c: string) => void }) {
   const { t, wallet, connect } = useApp();
   const { balances, reload } = useBalances();
   const [rounds, setRounds] = useState<Round[]>([]);
   const [roundsErr, setRoundsErr] = useState(false);
-  const [coin, setCoin] = useState("BTC");
   const [sel, setSel] = useState<string>("5m");
   const [d, setD] = useState<"up" | "down" | null>(null);
   const [stake, setStake] = useState(5);
@@ -234,7 +234,9 @@ export function RealPredict() {
   );
 }
 
-export function BtcCard() {
+const CG_ID: Record<string, string> = { BTC: "bitcoin", ETH: "ethereum", SOL: "solana" };
+
+export function RealPredictChart({ coin }: { coin: string }) {
   const { t } = useApp();
   const [p, setP] = useState<Record<string, number>>({});
   useEffect(() => {
@@ -243,19 +245,17 @@ export function BtcCard() {
     const i = setInterval(load, 15000);
     return () => clearInterval(i);
   }, []);
+  const id = CG_ID[coin] ?? "bitcoin";
   return (
     <div className="card chart-card">
       <div className="chart-top">
-        <div style={{ width: "100%" }}>
-          {[["BTC", "bitcoin"], ["ETH", "ethereum"], ["SOL", "solana"]].map(([s, id]) => (
-            <div key={s} className="row between" style={{ padding: "10px 0", borderBottom: "1px solid var(--row)" }}>
-              <span className="eyebrow" style={{ margin: 0 }}>{s} / USD</span>
-              <span className="mono" style={{ fontSize: 22 }}>{usd(p[id])}</span>
-            </div>
-          ))}
-          <p className="muted small" style={{ marginTop: 14, lineHeight: 1.5 }}>{t("predict_real_how")}</p>
+        <div>
+          <p className="eyebrow">{coin} / USD</p>
+          <div className="bigprice">{usd(p[id])}</div>
+          <p className="muted small" style={{ marginTop: 8, lineHeight: 1.5, maxWidth: 520 }}>{t("predict_real_how")}</p>
         </div>
       </div>
+      <CandleChart key={id} id={id} tf="5m" livePrice={p[id]} />
     </div>
   );
 }
