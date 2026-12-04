@@ -23,35 +23,58 @@ export function assertRegion(req: Request) {
   if (c && BLOCKED.includes(c)) throw new RealError("region_blocked");
 }
 
-type Market = { marketId: string; outcomeSide: "up" | "down"; tradable: boolean; openTime: number; closeTime: number; outcomeMint: string; result: string | null };
-type Event = { eventId: string; tags: string[]; metadata: { title: string }; markets: Market[] };
+type Market = { marketId: string; title?: string; outcomeSide?: "up" | "down"; tradable?: boolean; status?: string; openTime: number; closeTime: number; pricing?: { buyYesPriceUsd?: number } };
+type Event = { eventId: string; tags?: string[]; metadata: { title: string; slug?: string; closeTime?: string }; markets: Market[] };
 
-export type Round = { eventId: string; title: string; length: string; openTime: number; closeTime: number; up: string; down: string; tradable: boolean };
+export type Side = { marketId: string; price: number | null };
+export type Round = { id: string; provider: "polymarket" | "bisonfi"; coin: string; title: string; length: string; openTime: number; closeTime: number; up: Side; down: Side; tradable: boolean };
 
 const g = globalThis as unknown as { __fc?: { t: number; v: Round[] } };
+const COINS: Record<string, string> = { btc: "BTC", eth: "ETH", sol: "SOL" };
+const sideOf = (m: Market, which: "up" | "down") => m.outcomeSide === which || (m.title ?? "").toLowerCase() === which;
+const priceOf = (m: Market) => (m.pricing?.buyYesPriceUsd ? m.pricing.buyYesPriceUsd / 1e6 : null);
 
+async function getEvents(qs: string): Promise<Event[]> {
+  const r = await fetch(`${BASE}/events?${qs}`, { headers: H(), cache: "no-store" });
+  if (!r.ok) return [];
+  return ((await r.json()) as { data: Event[] }).data ?? [];
+}
+
+/** Live crypto Up/Down rounds: Polymarket 5m/15m rounds for BTC, ETH, SOL (and Jupiter Forecast when enabled). */
 export async function rounds(): Promise<Round[]> {
   if (g.__fc && Date.now() - g.__fc.t < 4000) return g.__fc.v;
-  const r = await fetch(`${BASE}/events?provider=bisonfi&filter=live&includeMarkets=true&category=crypto`, { headers: H(), cache: "no-store" });
-  if (!r.ok) throw new RealError("forecast_unavailable");
-  const j = (await r.json()) as { data: Event[] };
+  const now = Date.now();
+  const [poly, bison] = await Promise.all([
+    getEvents("provider=polymarket&filter=live&includeMarkets=true&category=crypto&limit=60"),
+    process.env.FORECAST_BISONFI === "1" ? getEvents("provider=bisonfi&filter=live&includeMarkets=true&category=crypto") : Promise.resolve([]),
+  ]);
   const v: Round[] = [];
-  for (const e of j.data ?? []) {
-    const up = e.markets.find((m) => m.outcomeSide === "up");
-    const down = e.markets.find((m) => m.outcomeSide === "down");
+  for (const e of poly) {
+    const m = /^(btc|eth|sol)-updown-(5m|15m)-(\d+)$/.exec(e.metadata?.slug ?? "");
+    if (!m) continue;
+    const up = e.markets.find((x) => sideOf(x, "up"));
+    const down = e.markets.find((x) => sideOf(x, "down"));
     if (!up || !down) continue;
+    const openTime = Number(m[3]) * 1000;
+    const closeTime = e.metadata.closeTime ? Date.parse(e.metadata.closeTime) : openTime + parseInt(m[2]) * 60_000;
+    if (!(openTime <= now && now < closeTime)) continue;
     v.push({
-      eventId: e.eventId,
-      title: e.metadata?.title ?? "Bitcoin Up/Down",
-      length: e.tags.find((t) => /^\d+m$/.test(t)) ?? "",
-      openTime: up.openTime * 1000,
-      closeTime: up.closeTime * 1000,
-      up: up.marketId,
-      down: down.marketId,
-      tradable: up.tradable && down.tradable,
+      id: e.eventId, provider: "polymarket", coin: COINS[m[1]], title: e.metadata.title, length: m[2], openTime, closeTime,
+      up: { marketId: up.marketId, price: priceOf(up) }, down: { marketId: down.marketId, price: priceOf(down) },
+      tradable: up.status === "open" && down.status === "open",
     });
   }
-  v.sort((a, b) => parseInt(a.length) - parseInt(b.length));
+  for (const e of bison) {
+    const up = e.markets.find((x) => sideOf(x, "up"));
+    const down = e.markets.find((x) => sideOf(x, "down"));
+    if (!up || !down) continue;
+    v.push({
+      id: e.eventId, provider: "bisonfi", coin: "BTC", title: e.metadata?.title ?? "Bitcoin Up/Down", length: e.tags?.find((t) => /^\d+m$/.test(t)) ?? "",
+      openTime: up.openTime * 1000, closeTime: up.closeTime * 1000,
+      up: { marketId: up.marketId, price: null }, down: { marketId: down.marketId, price: null }, tradable: !!(up.tradable && down.tradable),
+    });
+  }
+  v.sort((a, b) => a.coin.localeCompare(b.coin) || parseInt(a.length) - parseInt(b.length) || a.closeTime - b.closeTime);
   g.__fc = { t: Date.now(), v };
   return v;
 }
@@ -87,10 +110,10 @@ async function usdcBalance(wallet: string): Promise<bigint> {
 /** Builds the Jupiter order transaction plus a separate 0.5% fee transfer. The user signs both at once;
  *  the fee is only broadcast after the order succeeds. */
 export async function buildOrder(wallet: string, marketId: string, usd: number) {
-  if (!/^BISON-[1-9A-HJ-NP-Za-km-z]{32,44}-(UP|DOWN)$/.test(marketId)) throw new RealError("bad_market");
+  if (!/^(BISON-[1-9A-HJ-NP-Za-km-z]{32,44}-(UP|DOWN)|POLY-\d{1,12}-\d{1,3})$/.test(marketId)) throw new RealError("bad_market");
   if (!(usd >= PREDICT_MIN)) throw new RealError("under_min");
   if (usd > MAX_USD * 1.0001) throw new RealError("over_beta_cap");
-  const round = (await rounds()).find((r) => r.up === marketId || r.down === marketId);
+  const round = (await rounds()).find((r) => r.up.marketId === marketId || r.down.marketId === marketId);
   if (!round || !round.tradable || Date.now() > round.closeTime - 5000) throw new RealError("round_closed");
 
   const deposit = BigInt(Math.floor(usd * 1e6));
@@ -112,15 +135,26 @@ export async function buildOrder(wallet: string, marketId: string, usd: number) 
     transaction: j.transaction as string,
     context: j.execution?.context ?? null,
     feeTransaction: await feeTx(wallet, fee),
-    display: { usd, feeUsd: Number(fee) / 1e6, side: marketId.endsWith("-UP") ? "up" : "down", length: round.length, closeTime: round.closeTime, order: j.order ?? null },
+    display: {
+      usd, feeUsd: Number(fee) / 1e6, side: round.up.marketId === marketId ? "up" : "down", coin: round.coin, length: round.length, closeTime: round.closeTime,
+      contracts: j.order?.contractsDecimal ?? null, payoutUsd: j.order?.payoutUsd ? Number(j.order.payoutUsd) / 1e6 : null,
+      venueFeeUsd: j.order?.estimatedTotalFeeUsd ? Number(j.order.estimatedTotalFeeUsd) / 1e6 : 0,
+    },
   };
 }
 
 export async function execute(signedTransaction: string, context: unknown) {
   const r = await fetch(`${BASE}/execute`, { method: "POST", headers: H(), body: JSON.stringify({ signedTransaction, context }), cache: "no-store" });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.status !== "Success") throw new RealError("order_failed", { status: j.status, error: j.error ?? j.message });
-  return j.signature as string;
+  if (r.ok && (j.status === "Success" || (j.signature && !j.error))) return j.signature as string;
+  if (r.ok && j.status && j.status !== "Success") throw new RealError("order_failed", { status: j.status, error: j.error ?? j.message });
+  // execute endpoint unavailable: the docs allow sending the signed transaction through our own RPC
+  console.error("prediction execute fallback", r.status, JSON.stringify(j).slice(0, 300));
+  try {
+    return await sendRaw(signedTransaction);
+  } catch (e) {
+    throw new RealError("order_failed", { error: String(e).slice(0, 200) });
+  }
 }
 
 export async function sendRaw(b64: string): Promise<string> {
@@ -131,7 +165,7 @@ export async function positions(wallet: string) {
   const r = await fetch(`${BASE}/positions?ownerPubkey=${wallet}`, { headers: H(), cache: "no-store" });
   if (!r.ok) throw new RealError("forecast_unavailable");
   const j = (await r.json()) as { data: Record<string, unknown>[] };
-  return (j.data ?? []).filter((p) => String(p.marketId ?? "").startsWith("BISON-"));
+  return (j.data ?? []).filter((p) => /^(BISON|POLY)-/.test(String(p.marketId ?? "")));
 }
 
 export async function sellOrder(wallet: string, positionPubkey: string) {
@@ -139,4 +173,11 @@ export async function sellOrder(wallet: string, positionPubkey: string) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.transaction) throw new RealError(j.code === "bisonfi_market_not_tradable" ? "round_closed" : "sell_failed", { code: j.code });
   return { transaction: j.transaction as string, context: j.execution?.context ?? null };
+}
+
+export async function claimTx(wallet: string, positionPubkey: string) {
+  const r = await fetch(`${BASE}/positions/${positionPubkey}/claim`, { method: "POST", headers: H(), body: JSON.stringify({ ownerPubkey: wallet }), cache: "no-store" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.transaction) throw new RealError("claim_failed", { code: j.code });
+  return { transaction: j.transaction as string };
 }
