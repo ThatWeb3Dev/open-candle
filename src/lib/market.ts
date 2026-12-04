@@ -37,6 +37,7 @@ type CgMarket = {
 
 const STABLE = /^(usdc|usdt|pyusd|usds|usde|susde|dai|fdusd|usdg|usdy|ausd|eurc|usd1|usdh|uxd|usdstar|ousg|buidl)$/i;
 const WSOL = "So11111111111111111111111111111111111111112";
+const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
 /** Solana mint address for each coin id (from /coins/list?include_platform=true, cached 12h). */
 export async function mintMap(): Promise<Map<string, string>> {
@@ -69,7 +70,8 @@ export async function getUniverse(): Promise<Asset[]> {
   const rows = pages
     .flat()
     .filter((c) => c.current_price && c.current_price > 0 && (c.total_volume ?? 0) > 50_000)
-    .filter((c) => !STABLE.test(c.symbol) && !(c.current_price! > 0.97 && c.current_price! < 1.03 && /usd|eur/i.test(c.symbol)));
+    // stablecoins are excluded, except USDC which users trade against SOL
+    .filter((c) => c.id === "usd-coin" || (!STABLE.test(c.symbol) && !(c.current_price! > 0.97 && c.current_price! < 1.03 && /usd|eur/i.test(c.symbol))));
   const seen = new Set<string>();
   const out: Asset[] = [];
   for (const c of rows) {
@@ -88,7 +90,7 @@ export async function getUniverse(): Promise<Asset[]> {
       marketCap: c.market_cap ?? 0,
       rank: c.market_cap_rank,
       sparkline: (c.sparkline_in_7d?.price ?? []).filter((_, i, a) => i % 4 === 0 || i === a.length - 1),
-      mint: mints.get(c.id) ?? null,
+      mint: c.id === "usd-coin" ? USDC_MINT : mints.get(c.id) ?? null,
       perp: false,
       updatedAt: c.last_updated,
     });
@@ -96,6 +98,7 @@ export async function getUniverse(): Promise<Asset[]> {
   }
   // Futures are offered on the 25 most liquid assets
   [...out]
+    .filter((a) => a.id !== "usd-coin")
     .sort((a, b) => b.volume24h - a.volume24h)
     .slice(0, 25)
     .forEach((a) => (a.perp = true));

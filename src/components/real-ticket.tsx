@@ -43,7 +43,8 @@ export function RealTicket({ asset }: { asset: Asset }) {
 
   useEffect(() => { fetch("/api/real/config").then((r) => r.json()).then((c) => setCfg({ feeBps: c.feeBps, maxUsd: c.maxUsd })).catch(() => {}); }, []);
   const isSol = asset.id === "solana";
-  useEffect(() => { if (isSol) setBase("USDC"); }, [isSol]);
+  const isUsdc = asset.id === "usd-coin";
+  useEffect(() => { if (isSol) setBase("USDC"); if (isUsdc) setBase("SOL"); }, [isSol, isUsdc]);
 
   const solPrice = assets.find((a) => a.id === "solana")?.price ?? 0;
   const baseMint = base === "USDC" ? USDC : WSOL;
@@ -157,7 +158,7 @@ export function RealTicket({ asset }: { asset: Asset }) {
             <button className={side === "buy" ? "on" : ""} onClick={() => setSide("buy")}>{t("buy")}</button>
             <button className={side === "sell" ? "on" : ""} onClick={() => setSide("sell")}>{t("sell")}</button>
           </div>
-          {!isSol && (
+          {!isSol && !isUsdc && (
             <div className="field">
               <div className="lbl"><span>{side === "buy" ? t("pay_with") : t("receive_in")}</span></div>
               <div className="quick">
