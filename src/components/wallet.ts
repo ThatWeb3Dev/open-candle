@@ -7,6 +7,8 @@ type PhantomProvider = {
   connect(opts?: { onlyIfTrusted?: boolean }): Promise<{ publicKey: { toString(): string } }>;
   disconnect(): Promise<void>;
   signAndSendTransaction(tx: unknown): Promise<{ signature: string }>;
+  signAllTransactions?(txs: unknown[]): Promise<{ serialize(): Uint8Array }[]>;
+  signTransaction?(tx: unknown): Promise<{ serialize(): Uint8Array }>;
   on?(event: string, cb: (arg: unknown) => void): void;
 };
 
@@ -63,4 +65,22 @@ export async function signAndSend(swapTransactionB64: string): Promise<string> {
   const tx = VersionedTransaction.deserialize(b64ToBytes(swapTransactionB64));
   const { signature } = await p.signAndSendTransaction(tx);
   return signature;
+}
+
+function bytesToB64(b: Uint8Array) {
+  let s = "";
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s);
+}
+
+/** Phantom signs (without sending) one or more transactions in a single approval. Returns signed base64 txs. */
+export async function signAll(txsB64: string[]): Promise<string[]> {
+  const p = phantom();
+  if (!p) throw new Error("no_phantom");
+  const { VersionedTransaction } = await import("@solana/web3.js");
+  const txs = txsB64.map((b) => VersionedTransaction.deserialize(b64ToBytes(b)));
+  if (txs.length === 1 && p.signTransaction) return [bytesToB64((await p.signTransaction(txs[0])).serialize())];
+  if (!p.signAllTransactions) throw new Error("unsupported_wallet");
+  const signed = await p.signAllTransactions(txs);
+  return signed.map((t) => bytesToB64(t.serialize()));
 }

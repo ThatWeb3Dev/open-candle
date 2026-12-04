@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp, usd, num, type Asset } from "./app";
-import { ComingSoon } from "./shell";
+import { RealFutures } from "./real-futures";
 import { signAndSend } from "./wallet";
 
 const WSOL = "So11111111111111111111111111111111111111112";
@@ -150,7 +150,7 @@ export function RealTicket({ asset }: { asset: Asset }) {
         <button className={tab === "futures" ? "on" : ""} onClick={() => setTab("futures")}>{t("futures")}</button>
       </div>
       {tab === "futures" ? (
-        <ComingSoon text={t("futures_soon")} />
+        <RealFutures defaultMarket={asset.id} />
       ) : (
         <>
           <div className="tabs solid">

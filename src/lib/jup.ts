@@ -12,7 +12,11 @@ export const FEE_BPS = Number(process.env.PLATFORM_FEE_BPS || 100); // 1%
 export const MAX_USD = Number(process.env.REAL_MAX_USD || 100); // beta cap per swap
 export const SLIPPAGE_BPS = 50;
 
-export class RealError extends Error {}
+export class RealError extends Error {
+  constructor(message: string, public detail?: unknown) {
+    super(message);
+  }
+}
 
 export function feeWallet(): string | null {
   const w = process.env.FEE_WALLET?.trim();

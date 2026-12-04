@@ -2,13 +2,14 @@
 import { useEffect, useState } from "react";
 import { useApp, usd, pct, dir } from "@/components/app";
 import { CandleChart } from "@/components/chart";
-import { Attribution, ComingSoon } from "@/components/shell";
+import { Attribution } from "@/components/shell";
+import { RealPredict } from "@/components/real-predict";
 import { RULES } from "@/lib/rules";
 
 const PICKS = ["solana", "jupiter-exchange-solana", "bonk", "dogwifcoin", "jito-governance-token", "pyth-network", "raydium", "render-token"];
 
 export default function Predict() {
-  const { t, assets, me, setAuthOpen, refreshMe, mode, setMode } = useApp();
+  const { t, assets, me, setAuthOpen, refreshMe, mode } = useApp();
   const [coin, setCoin] = useState("solana");
   const [d, setD] = useState<"up" | "down" | null>(null);
   const [stake, setStake] = useState(10);
@@ -79,10 +80,7 @@ export default function Predict() {
 
         <div className="grid" style={{ alignContent: "start" }}>
           {mode === "real" ? (
-            <div className="card grid">
-              <ComingSoon text={t("predict_soon")} />
-              <button className="btn ghost full" onClick={() => setMode("demo")}>{t("back_to_demo")}</button>
-            </div>
+            <RealPredict />
           ) : (
           <div className="card grid">
             <div className="updown">
@@ -111,7 +109,7 @@ export default function Predict() {
           </div>
           )}
 
-          <div className="card">
+          {mode !== "real" && <div className="card">
             <div className="card-head"><h3>{t("your_rounds")}</h3></div>
             {!rounds.length && <div className="empty">{t("nothing_yet")}</div>}
             <div className="grid" style={{ gap: 10 }}>
@@ -137,7 +135,7 @@ export default function Predict() {
                 );
               })}
             </div>
-          </div>
+          </div>}
         </div>
       </div>
     </div>
