@@ -167,8 +167,8 @@ export function RealPredict({ coin, setCoin }: { coin: string; setCoin: (c: stri
           <div className="tiny muted">{roundsErr ? t("error") : t("loading_rounds")}</div>
         )}
         <div className="updown">
-          <button className={d === "up" ? "on" : ""} onClick={() => setD("up")}>▲ {t("up")}{round?.up.price ? <span className="tiny mono" style={{ display: "block", opacity: 0.7 }}>{Math.round(round.up.price * 100)}¢</span> : null}</button>
-          <button className={d === "down" ? "on" : ""} onClick={() => setD("down")}>▼ {t("down")}{round?.down.price ? <span className="tiny mono" style={{ display: "block", opacity: 0.7 }}>{Math.round(round.down.price * 100)}¢</span> : null}</button>
+          <button className={d === "up" ? "on" : ""} onClick={() => setD("up")}>▲ {t("up")}</button>
+          <button className={d === "down" ? "on" : ""} onClick={() => setD("down")}>▼ {t("down")}</button>
         </div>
         <div className="field">
           <div className="lbl"><span>{t("stake")}</span><span className="mono">{wallet ? `USDC ${usd(usdcBal)}` : `max ${usd(cfg.maxUsd)}`}</span></div>

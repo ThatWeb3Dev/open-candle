@@ -185,7 +185,7 @@ export function RealFutures({ defaultMarket }: { defaultMarket?: string }) {
                 <span>{t("entry")} {usd(p.entry)} · {t("size")} {usd(p.sizeUsd)}</span>
                 <span>{t("liq_price")} {usd(p.liqEstimate)}</span>
               </div>
-              <button className="btn ghost full" onClick={() => close(p.address)} disabled={!!closing}>{closing === p.address ? "…" : t("close_to_sol")}</button>
+              <button className="btn ghost full" onClick={() => close(p.address)} disabled={!!closing}>{closing === p.address ? "…" : t("close")}</button>
             </div>
           ))}
         </div>

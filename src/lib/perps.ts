@@ -236,8 +236,17 @@ export async function positions(wallet: string): Promise<LivePosition[]> {
   return out;
 }
 
-/** Close the whole position; proceeds come back as native SOL. No Open Candle fee on close. */
-export async function closePosition(wallet: string, address: string) {
+type CloseVariant = { mint: string; minOut: "est" | "none"; unwrap: boolean };
+// Preferred first: SOL payout. Fallbacks keep the close working if the program rejects an argument.
+const CLOSE_VARIANTS: CloseVariant[] = [
+  { mint: WSOL, minOut: "est", unwrap: true },
+  { mint: WSOL, minOut: "none", unwrap: true },
+  { mint: WSOL, minOut: "none", unwrap: false },
+  { mint: USDC, minOut: "none", unwrap: false },
+];
+
+/** Close the whole position; proceeds come back as native SOL where the program allows it. No Open Candle fee on close. */
+export async function closePosition(wallet: string, address: string, diag = false) {
   const r = await rpc<{ value: { data: [string, string]; owner: string } | null }>("getAccountInfo", [address, { encoding: "base64" }]);
   if (!r.value || r.value.owner !== PERPS_PROGRAM.toBase58()) throw new RealError("position_not_found");
   const d = decodePosition(Buffer.from(r.value.data[0], "base64"));
@@ -249,35 +258,45 @@ export async function closePosition(wallet: string, address: string) {
   const mark = px[MARKETS[market].cgId];
   const owner = new PublicKey(wallet);
   const position = new PublicKey(address);
-  const { pda: positionRequest, counter } = requestPda(position, "decrease");
   const priceSlippage = usd6(d.side === "long" ? mark * (1 - SLIPPAGE * 1.5) : mark * (1 + SLIPPAGE * 1.5));
-
-  // Payout is swapped into SOL by the pool unless the collateral already is SOL.
-  // Minimum out: 85% of the estimated payout, so price drift does not block the close.
   const collateralMint = await custodyMint(d.collateralCustody);
-  let minOut: bigint | null = null;
-  if (collateralMint !== WSOL) {
-    const move = (mark - d.price) / d.price;
-    const pnl = d.sizeUsd * (d.side === "long" ? move : -move);
-    const estUsd = d.collateralUsd + pnl - d.sizeUsd * 0.002;
-    minOut = estUsd > 1 ? BigInt(Math.floor(((estUsd * 0.85) / px.solana) * 1e9)) : null;
+  const move = (mark - d.price) / d.price;
+  const estUsd = d.collateralUsd + d.sizeUsd * (d.side === "long" ? move : -move) - d.sizeUsd * 0.002;
+
+  const report: unknown[] = [];
+  for (const v of CLOSE_VARIANTS) {
+    const swap = collateralMint !== v.mint;
+    const minOut = swap && v.minOut === "est" && estUsd > 1
+      ? BigInt(Math.floor(((estUsd * 0.85) / (v.mint === WSOL ? px.solana : 1)) * (v.mint === WSOL ? 1e9 : 1e6)))
+      : null;
+    if (v.minOut === "est" && minOut == null) continue;
+    const { pda: positionRequest, counter } = requestPda(position, "decrease");
+    const receiving = ata(wallet, v.mint);
+    const ixs: TransactionInstruction[] = [
+      new TransactionInstruction({
+        programId: PERPS_PROGRAM,
+        keys: [
+          k(owner, true, true), k(receiving, true), k(PERPETUALS), k(POOL), k(position), k(positionRequest, true),
+          k(ata(positionRequest.toBase58(), v.mint), true), k(d.custody), k(d.collateralCustody), k(v.mint),
+          k(PERPS_PROGRAM), k(TOKEN_PROGRAM), k(ATA_PROGRAM), k(SystemProgram.programId), k(EVENT_AUTHORITY), k(PERPS_PROGRAM),
+        ],
+        data: Buffer.concat([
+          disc("create_decrease_position_market_request"),
+          u64(0n), u64(0n), u64(priceSlippage), optU64(minOut), Buffer.from([1, 1]) /* entirePosition: Some(true) */, u64(counter),
+        ]),
+      }),
+    ];
+    if (v.mint === WSOL && v.unwrap) ixs.push(closeAcct(receiving, owner));
+    try {
+      const transaction = await buildTx(owner, ixs);
+      if (!diag) return { transaction, payout: v.mint === WSOL ? "SOL" : "USDC" };
+      report.push({ ...v, minOut: minOut?.toString() ?? null, ok: true });
+    } catch (e) {
+      const det = e instanceof RealError ? e.detail : String(e);
+      report.push({ ...v, minOut: minOut?.toString() ?? null, ok: false, detail: det });
+      if (!diag && e instanceof RealError && e.message === "insufficient_funds") throw e;
+    }
   }
-  const receiving = ata(wallet, WSOL);
-  const ixs = [
-    new TransactionInstruction({
-      programId: PERPS_PROGRAM,
-      keys: [
-        k(owner, true, true), k(receiving, true), k(PERPETUALS), k(POOL), k(position), k(positionRequest, true),
-        k(ata(positionRequest.toBase58(), WSOL), true), k(d.custody), k(d.collateralCustody), k(WSOL),
-        k(PERPS_PROGRAM), k(TOKEN_PROGRAM), k(ATA_PROGRAM), k(SystemProgram.programId), k(EVENT_AUTHORITY), k(PERPS_PROGRAM),
-      ],
-      data: Buffer.concat([
-        disc("create_decrease_position_market_request"),
-        u64(0n), u64(0n), u64(priceSlippage), optU64(minOut), Buffer.from([1, 1]) /* entirePosition: Some(true) */, u64(counter),
-      ]),
-    }),
-    // as in Jupiter's reference flow: unwrap so the user ends up with native SOL
-    closeAcct(receiving, owner),
-  ];
-  return { transaction: await buildTx(owner, ixs) };
+  if (diag) return { report, collateralMint, estUsd };
+  throw new RealError("simulation_failed", report);
 }
