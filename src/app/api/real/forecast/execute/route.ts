@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import { VersionedTransaction } from "@solana/web3.js";
 import { execute, sendRaw } from "@/lib/forecast";
+import { assertRegion } from "@/lib/forecast";
 import { RealError, feeWallet } from "@/lib/jup";
 import { USDC, ata } from "@/lib/solana";
 import { realHandle } from "../../_h";
+export const preferredRegion = "bom1";
 
 // Sends the signed order to Jupiter; only when it succeeds is the signed 0.5% fee transfer broadcast.
 export const POST = (req: Request) =>
   realHandle(async () => {
+    assertRegion(req);
     const b = await req.json();
     if (typeof b.signedTransaction !== "string") throw new RealError("bad_request");
     let feeOk = false;

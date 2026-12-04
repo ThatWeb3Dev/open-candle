@@ -74,6 +74,7 @@ export function RealPredict() {
   const errMsg: Record<string, string> = {
     insufficient_funds: t("need_usdc"),
     round_closed: t("round_closed"),
+    region_blocked: t("region_blocked"),
     over_beta_cap: t("over_cap").replace("{cap}", String(cfg.maxUsd)),
     under_min: t("min_stake").replace("{min}", String(cfg.predict.min)),
   };

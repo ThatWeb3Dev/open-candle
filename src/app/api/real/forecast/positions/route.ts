@@ -3,6 +3,7 @@ import { positions } from "@/lib/forecast";
 import { RealError } from "@/lib/jup";
 import { isPubkey } from "@/lib/solana";
 import { realHandle } from "../../_h";
+export const preferredRegion = "bom1";
 export const dynamic = "force-dynamic";
 export const GET = (req: Request) =>
   realHandle(async () => {

@@ -15,6 +15,14 @@ const H = (): Record<string, string> => ({
 export const PREDICT_FEE_BPS = Number(process.env.PREDICT_FEE_BPS || 50); // 0.5%
 export const PREDICT_MIN = 5;
 
+// Jupiter Forecast is not offered in some regions. Our server runs outside them, so we enforce the
+// end user's country ourselves (Vercel sets x-vercel-ip-country).
+const BLOCKED = (process.env.PREDICT_BLOCKED_COUNTRIES || "US,CU,IR,KP,SY").split(",").map((c) => c.trim().toUpperCase());
+export function assertRegion(req: Request) {
+  const c = (req.headers.get("x-vercel-ip-country") || "").toUpperCase();
+  if (c && BLOCKED.includes(c)) throw new RealError("region_blocked");
+}
+
 type Market = { marketId: string; outcomeSide: "up" | "down"; tradable: boolean; openTime: number; closeTime: number; outcomeMint: string; result: string | null };
 type Event = { eventId: string; tags: string[]; metadata: { title: string }; markets: Market[] };
 
