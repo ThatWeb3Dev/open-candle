@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useApp, usd, pct, dir } from "@/components/app";
 import { CandleChart } from "@/components/chart";
 import { Attribution } from "@/components/shell";
-import { RealPredict } from "@/components/real-predict";
+import { RealPredict, BtcCard } from "@/components/real-predict";
 import { RULES } from "@/lib/rules";
 
 const PICKS = ["solana", "jupiter-exchange-solana", "bonk", "dogwifcoin", "jito-governance-token", "pyth-network", "raydium", "render-token"];
@@ -53,14 +53,14 @@ export default function Predict() {
     <div className="page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">5:00</p>
+          <p className="eyebrow">{mode === "real" ? "5:00 · 15:00" : "5:00"}</p>
           <h1>{t("predict_title")}</h1>
-          <p className="muted" style={{ marginTop: 8 }}>{t("predict_sub")}</p>
+          <p className="muted" style={{ marginTop: 8 }}>{mode === "real" ? t("predict_real_sub") : t("predict_sub")}</p>
         </div>
         <Attribution />
       </div>
       <div className="predict">
-        <div className="card chart-card">
+        {mode === "real" ? <BtcCard /> : <div className="card chart-card">
           <div className="chart-top">
             <div>
               <div className="chips" style={{ marginBottom: 18 }}>
@@ -76,7 +76,7 @@ export default function Predict() {
             </div>
           </div>
           {a && <CandleChart id={a.id} tf="5m" livePrice={a.price} />}
-        </div>
+        </div>}
 
         <div className="grid" style={{ alignContent: "start" }}>
           {mode === "real" ? (

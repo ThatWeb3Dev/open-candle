@@ -203,3 +203,25 @@ export function RealPredict() {
     </>
   );
 }
+
+export function BtcCard() {
+  const { t } = useApp();
+  const [p, setP] = useState<number | null>(null);
+  useEffect(() => {
+    const load = () => fetch("/api/real/futures/prices").then((r) => r.json()).then((j) => j.prices?.bitcoin && setP(j.prices.bitcoin)).catch(() => {});
+    load();
+    const i = setInterval(load, 15000);
+    return () => clearInterval(i);
+  }, []);
+  return (
+    <div className="card chart-card">
+      <div className="chart-top">
+        <div>
+          <p className="eyebrow">BTC / USD</p>
+          <div className="bigprice">{usd(p)}</div>
+          <p className="muted small" style={{ marginTop: 10, lineHeight: 1.5 }}>{t("predict_real_how")}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
