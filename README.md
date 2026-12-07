@@ -6,7 +6,7 @@ Open Candle is a demo trading platform for people who have never traded crypto. 
 
 > Motto: more people ko crypto investing, crypto knowledge aur crypto assets se familiar karwana.
 
-Live at **[opencandle.fun](https://opencandle.fun)**.
+Live at **[opencandle.fun](https://opencandle.fun)** · Follow **[@UseOpenCandle](https://x.com/UseOpenCandle)** on X.
 
 Built for the Superteam Earn **Long Tail** hackathon, CoinGecko **Trading & Financial Markets** track.
 

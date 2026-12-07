@@ -365,3 +365,7 @@ input[type=range] { width: 100%; accent-color: var(--fg); }
   .liq-row { grid-template-columns: 70px 1fr 1fr; }
   .mobile-nav a { font-size: 11px; padding: 13px 0; }
 }
+
+.footer-links { display: flex; gap: 18px; align-items: center; }
+.x-link { display: inline-flex; align-items: center; gap: 6px; }
+a.theme-btn { display: inline-flex; align-items: center; justify-content: center; color: inherit; text-decoration: none; }

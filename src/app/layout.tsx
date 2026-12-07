@@ -8,6 +8,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Open Candle — your first trade, without the fear",
   description: "Demo-trade 100 Solana assets with $1,000. No email, no OTP. Live data by CoinGecko API.",
+  twitter: { card: "summary_large_image", site: "@UseOpenCandle", creator: "@UseOpenCandle" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -47,6 +47,7 @@ export function Header() {
             <button className={mode === "demo" ? "on" : ""} onClick={() => setMode("demo")}>{t("demo")}</button>
             <button className={mode === "real" ? "on real" : ""} onClick={() => (mode === "real" ? null : setRealOpen(true))}>{t("real")}</button>
           </div>
+          <a className="theme-btn" href={X_URL} target="_blank" rel="noreferrer" aria-label="Open Candle on X" title="Follow @UseOpenCandle"><XIcon /></a>
           <button className="theme-btn" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Light mode" : "Dark mode"}>
             {theme === "dark" ? (
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
@@ -206,12 +207,22 @@ export function RealModal() {
   );
 }
 
+const X_URL = "https://x.com/UseOpenCandle";
+const XIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" />
+  </svg>
+);
+
 export function Footer() {
   const { t } = useApp();
   return (
     <footer className="footer">
       <span>© Open Candle · Demo trading on Solana · Not financial advice</span>
-      <a href="https://www.coingecko.com?utm_source=open-candle&utm_medium=referral" target="_blank" rel="noreferrer">{t("data_by")}</a>
+      <span className="footer-links">
+        <a href={X_URL} target="_blank" rel="noreferrer" className="x-link"><XIcon size={12} /> @UseOpenCandle</a>
+        <a href="https://www.coingecko.com?utm_source=open-candle&utm_medium=referral" target="_blank" rel="noreferrer">{t("data_by")}</a>
+      </span>
     </footer>
   );
 }
