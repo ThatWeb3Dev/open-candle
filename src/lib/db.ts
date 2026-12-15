@@ -116,6 +116,7 @@ export async function ready(): Promise<Client> {
   if (!g.__dbReady) {
     g.__dbReady = (async () => {
       for (const s of SCHEMA) await c.execute(s);
+      await removeAccount(c, "Aryan", 1797337013706);
     })().catch((e) => {
       g.__dbReady = undefined;
       throw e;
@@ -123,4 +124,18 @@ export async function ready(): Promise<Client> {
   }
   await g.__dbReady;
   return c;
+}
+
+/** One-off cleanup requested by the owner: removes the account "Aryan" created before the cutoff
+ *  (so a new sign-up with that name later is not affected), with all of its orders and positions. */
+async function removeAccount(c: Client, username: string, createdBefore: number) {
+  const sel = "SELECT id FROM users WHERE username = ? COLLATE NOCASE AND created_at < ?";
+  const args = [username, createdBefore];
+  await c.batch(
+    [
+      ...["spot", "perps", "predictions", "trades", "waitlist"].map((t) => ({ sql: `DELETE FROM ${t} WHERE user_id IN (${sel})`, args })),
+      { sql: "DELETE FROM users WHERE username = ? COLLATE NOCASE AND created_at < ?", args },
+    ],
+    "write"
+  );
 }
